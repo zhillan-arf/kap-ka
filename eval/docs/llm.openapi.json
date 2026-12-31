@@ -1,0 +1,198 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kap-ka local review model adapter",
+    "version": "1.0.0",
+    "description": "Non-streaming subset of chat completions. The first choice's message.content must encode one JSON object conforming to agent-reply.schema.json. Configure the full endpoint in EVAL_LLM_URL."
+  },
+  "paths": {
+    "/v1/chat/completions": {
+      "post": {
+        "operationId": "completeReview",
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Single completion",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Inference unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Message": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "system",
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "Message",
+        "type": "object"
+      },
+      "ResponseFormat": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "json_object",
+            "default": "json_object",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "ResponseFormat",
+        "type": "object",
+        "required": [
+          "type"
+        ]
+      },
+      "ChatRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "temperature": {
+            "const": 0,
+            "default": 0,
+            "title": "Temperature",
+            "type": "integer"
+          },
+          "max_tokens": {
+            "default": 3500,
+            "title": "Max Tokens",
+            "type": "integer"
+          },
+          "stream": {
+            "const": false,
+            "default": false,
+            "title": "Stream",
+            "type": "boolean"
+          },
+          "response_format": {
+            "$ref": "#/components/schemas/ResponseFormat"
+          }
+        },
+        "required": [
+          "model",
+          "messages",
+          "temperature",
+          "max_tokens",
+          "stream",
+          "response_format"
+        ],
+        "title": "ChatRequest",
+        "type": "object"
+      },
+      "ChatMessage": {
+        "properties": {
+          "content": {
+            "maxLength": 48000,
+            "minLength": 2,
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "ChatMessage",
+        "type": "object"
+      },
+      "Choice": {
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          },
+          "finish_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finish Reason"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "Choice",
+        "type": "object"
+      },
+      "ChatResponse": {
+        "properties": {
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "minItems": 1,
+            "title": "Choices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "choices"
+        ],
+        "title": "ChatResponse",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

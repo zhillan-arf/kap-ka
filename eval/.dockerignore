@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!src/
+!src/paper_eval/
+!src/paper_eval/*.py
+!src/paper_eval/skills/
+!src/paper_eval/skills/**/
+!src/paper_eval/skills/**/SKILL.md

@@ -1,0 +1,98 @@
+name: kap-ka-eval
+
+x-service: &service
+  image: kap-ka-eval:0.1
+  pull_policy: never
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:size=128m,mode=1777,noexec,nosuid,nodev
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  pids_limit: 128
+  restart: unless-stopped
+
+x-parse-settings: &parse-settings
+  EVAL_MAX_PDF_MB: ${EVAL_MAX_PDF_MB:-20}
+  EVAL_MAX_PAGES: ${EVAL_MAX_PAGES:-80}
+  EVAL_EXTRACTION_TIMEOUT: ${EVAL_EXTRACTION_TIMEOUT:-120}
+
+x-session-settings: &session-settings
+  <<: *parse-settings
+  EVAL_DATABASE: /var/lib/kap-ka/sessions.db
+  EVAL_WEB_ENABLED: ${EVAL_WEB_ENABLED:-true}
+  EVAL_LEASE_SECONDS: ${EVAL_LEASE_SECONDS:-90}
+
+services:
+  api:
+    <<: *service
+    ports:
+      - "127.0.0.1:${EVAL_PORT:-8010}:8010"
+    networks: [frontend]
+    volumes: [sessions:/var/lib/kap-ka]
+    mem_limit: 768m
+    depends_on:
+      worker:
+        condition: service_started
+    environment:
+      <<: *session-settings
+      EVAL_API_KEY: ${EVAL_API_KEY:-}
+      EVAL_RETENTION_HOURS: ${EVAL_RETENTION_HOURS:-168}
+      EVAL_MAX_PENDING: ${EVAL_MAX_PENDING:-50}
+      EVAL_MAX_STORED_MB: ${EVAL_MAX_STORED_MB:-2048}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health/ready',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 4
+
+  worker:
+    <<: *service
+    build: .
+    command: ["python", "-m", "paper_eval.worker"]
+    networks: [parsing, egress]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: [sessions:/var/lib/kap-ka]
+    mem_limit: 768m
+    depends_on:
+      extractor:
+        condition: service_healthy
+    environment:
+      <<: *session-settings
+      EVAL_EXTRACTOR_URL: http://extractor:8011/extract
+      EVAL_MAX_ATTEMPTS: ${EVAL_MAX_ATTEMPTS:-3}
+      EVAL_MAX_LOOKUPS: ${EVAL_MAX_LOOKUPS:-10}
+      EVAL_LLM_URL: ${EVAL_LLM_URL:-}
+      EVAL_LLM_MODEL: ${EVAL_LLM_MODEL:-}
+      EVAL_LLM_KEY: ${EVAL_LLM_KEY:-}
+      EVAL_LLM_TIMEOUT: ${EVAL_LLM_TIMEOUT:-90}
+      EVAL_LLM_MAX_WINDOWS: ${EVAL_LLM_MAX_WINDOWS:-6}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from paper_eval.store import Store, Settings; raise SystemExit(not Store(Settings()).ready())"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  extractor:
+    <<: *service
+    command: ["uvicorn", "paper_eval.extractor_api:app", "--host", "0.0.0.0", "--port", "8011", "--no-access-log", "--no-proxy-headers"]
+    networks: [parsing]
+    mem_limit: 1024m
+    cpus: 1.5
+    environment:
+      <<: *parse-settings
+      EVAL_OCR_LANGUAGES: ${EVAL_OCR_LANGUAGES:-eng+ind}
+      EVAL_OCR_PAGES: ${EVAL_OCR_PAGES:-8}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8011/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 4
+
+networks:
+  frontend:
+  egress:
+  parsing:
+    internal: true
+volumes:
+  sessions:

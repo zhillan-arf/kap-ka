@@ -1,0 +1,1624 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kap-ka paper evaluation",
+    "description": "Private editorial screening. Treat the session ID as a secret.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "summary": "Live",
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "summary": "Ready",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/subjects": {
+      "get": {
+        "summary": "Subjects",
+        "operationId": "subjects_v1_subjects_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SkillInfo"
+                  },
+                  "type": "array",
+                  "title": "Response Subjects V1 Subjects Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/sessions": {
+      "post": {
+        "summary": "Submit",
+        "description": "Queue one PDF with a JSON metadata form field.",
+        "operationId": "submit_v1_sessions_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "metadata": {
+                    "type": "string",
+                    "contentMediaType": "application/json",
+                    "contentSchema": {
+                      "$ref": "#/components/schemas/Metadata"
+                    },
+                    "description": "JSON string matching Metadata.",
+                    "example": "{\"subject\":\"physics\"}"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "file",
+                  "metadata"
+                ]
+              },
+              "encoding": {
+                "file": {
+                  "contentType": "application/pdf"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed form"
+          },
+          "413": {
+            "description": "Upload exceeds limit"
+          },
+          "415": {
+            "description": "Unsupported media type"
+          },
+          "422": {
+            "description": "Invalid metadata or PDF"
+          },
+          "503": {
+            "description": "Capacity reached or store unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/sessions/{session_id}": {
+      "get": {
+        "summary": "Status",
+        "operationId": "status_v1_sessions__session_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove",
+        "description": "Remove the original and result. A running attempt can no longer publish.",
+        "operationId": "remove_v1_sessions__session_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{session_id}/report": {
+      "get": {
+        "summary": "Report",
+        "operationId": "report_v1_sessions__session_id__report_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or expired session"
+          },
+          "409": {
+            "description": "Report not ready"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sessions/{session_id}/report.md": {
+      "get": {
+        "summary": "Report Markdown",
+        "operationId": "report_markdown_v1_sessions__session_id__report_md_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/markdown": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or expired session"
+          },
+          "409": {
+            "description": "Report not ready"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comparisons": {
+      "post": {
+        "summary": "Compare Selected",
+        "description": "Compare 2 to 8 completed sessions, in order. No new records are stored.",
+        "operationId": "compare_selected_v1_comparisons_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "session_ids": {
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{43}$"
+                    },
+                    "type": "array",
+                    "maxItems": 8,
+                    "minItems": 2,
+                    "title": "Session Ids"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "session_ids"
+                ],
+                "title": "CompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or expired session"
+          },
+          "409": {
+            "description": "Report not ready"
+          },
+          "413": {
+            "description": "Comparison request too large"
+          },
+          "415": {
+            "description": "Use application/json"
+          },
+          "422": {
+            "description": "Invalid session selection or identical files"
+          },
+          "503": {
+            "description": "Capacity reached or store unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Anchor": {
+        "properties": {
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "box": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 4,
+                "minItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Id"
+          },
+          "locator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locator"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Anchor"
+      },
+      "Assessment": {
+        "properties": {
+          "window": {
+            "type": "integer",
+            "title": "Window"
+          },
+          "criterion": {
+            "type": "integer",
+            "title": "Criterion"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "no_flag",
+              "unresolved",
+              "untestable",
+              "not_applicable"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Anchor"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "window",
+          "criterion",
+          "status",
+          "reason",
+          "evidence"
+        ],
+        "title": "Assessment"
+      },
+      "Check": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "procedure": {
+            "type": "string",
+            "title": "Procedure"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "no_flag",
+              "flagged",
+              "not_applicable",
+              "skipped",
+              "incomplete",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "tested": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tested"
+          },
+          "flagged": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Flagged"
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Skipped",
+            "default": 0
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "procedure",
+          "status",
+          "tested",
+          "flagged",
+          "note"
+        ],
+        "title": "Check"
+      },
+      "ComparedDocument": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "sha256",
+          "counts"
+        ],
+        "title": "ComparedDocument"
+      },
+      "Comparison": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "candidate_pairs": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Candidate Pairs"
+          },
+          "matched_groups": {
+            "type": "integer",
+            "title": "Matched Groups"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/Match"
+            },
+            "type": "array",
+            "title": "Matches"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "review_required",
+              "no_matches_in_scope",
+              "insufficient_evidence"
+            ],
+            "title": "Outcome"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "documents",
+          "candidate_pairs",
+          "matched_groups",
+          "matches",
+          "outcome",
+          "limitations"
+        ],
+        "title": "Comparison"
+      },
+      "DocumentSummary": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PageSummary"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "extractor": {
+            "type": "string",
+            "title": "Extractor"
+          },
+          "ocr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ocr"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sha256",
+          "bytes",
+          "pages",
+          "extractor",
+          "ocr"
+        ],
+        "title": "DocumentSummary"
+      },
+      "Finding": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "check_id": {
+            "type": "string",
+            "title": "Check Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "observation": {
+            "type": "string",
+            "title": "Observation"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Anchor"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Evidence"
+          },
+          "alternative": {
+            "type": "string",
+            "title": "Alternative"
+          },
+          "next_step": {
+            "type": "string",
+            "title": "Next Step"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unresolved",
+              "untestable",
+              "substantiated"
+            ],
+            "title": "Status",
+            "default": "unresolved"
+          },
+          "impact": {
+            "type": "string",
+            "enum": [
+              "none",
+              "local",
+              "central",
+              "unknown"
+            ],
+            "title": "Impact",
+            "default": "unknown"
+          },
+          "details": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "check_id",
+          "title",
+          "observation",
+          "evidence",
+          "alternative",
+          "next_step"
+        ],
+        "title": "Finding"
+      },
+      "Fingerprint": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "numeric_row",
+              "image",
+              "trace"
+            ],
+            "title": "Kind"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "box": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 4,
+                "minItems": 4
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box"
+          },
+          "numeric_scale": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numeric Scale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "sha256",
+          "page"
+        ],
+        "title": "Fingerprint"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Match": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "occurrences": {
+            "items": {
+              "$ref": "#/components/schemas/Occurrence"
+            },
+            "type": "array",
+            "title": "Occurrences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "occurrences"
+        ],
+        "title": "Match"
+      },
+      "Metadata": {
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "$ref": "#/components/schemas/Subject"
+          },
+          "publication_status": {
+            "default": "submitted",
+            "enum": [
+              "submitted",
+              "published"
+            ],
+            "title": "Publication Status",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Title"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "pattern": "^10\\.\\d{4,9}/[-._;()/:A-Za-z0-9]{1,180}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Doi"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "id",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Language"
+          },
+          "allow_online": {
+            "default": false,
+            "description": "Allow sending public DOI and trial IDs to Crossref and ClinicalTrials.gov. Published papers only.",
+            "title": "Allow Online",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "subject"
+        ],
+        "title": "Metadata",
+        "type": "object"
+      },
+      "Occurrence": {
+        "properties": {
+          "document": {
+            "type": "integer",
+            "title": "Document"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "first": {
+            "$ref": "#/components/schemas/Fingerprint"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "document",
+          "count",
+          "first"
+        ],
+        "title": "Occurrence"
+      },
+      "PageSummary": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "native",
+              "ocr",
+              "unreadable"
+            ],
+            "title": "Source"
+          },
+          "characters": {
+            "type": "integer",
+            "title": "Characters"
+          },
+          "text_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Sha256"
+          },
+          "images": {
+            "type": "integer",
+            "title": "Images"
+          },
+          "traces": {
+            "type": "integer",
+            "title": "Traces"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "page",
+          "source",
+          "characters",
+          "images",
+          "traces"
+        ],
+        "title": "PageSummary"
+      },
+      "PublicRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "identifier": {
+            "type": "string",
+            "title": "Identifier"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "paper_metadata",
+              "mentioned_id"
+            ],
+            "title": "Role"
+          },
+          "pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Pages"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "Crossref",
+              "ClinicalTrials.gov"
+            ],
+            "title": "Source"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "accessed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Accessed At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "not_found",
+              "unavailable",
+              "invalid_response"
+            ],
+            "title": "Status"
+          },
+          "response_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Sha256"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "updates": {
+            "items": {
+              "$ref": "#/components/schemas/Update"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "title": "Updates"
+          },
+          "registry": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Registry"
+          },
+          "omitted_updates": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Omitted Updates",
+            "default": 0
+          },
+          "omitted_primary_outcomes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Omitted Primary Outcomes",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "identifier",
+          "role",
+          "pages",
+          "source",
+          "url",
+          "accessed_at",
+          "status"
+        ],
+        "title": "PublicRecord"
+      },
+      "Report": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "service_version": {
+            "type": "string",
+            "title": "Service Version"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "stage_ms": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Stage Ms"
+          },
+          "tool_versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tool Versions"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/Metadata"
+          },
+          "document": {
+            "$ref": "#/components/schemas/DocumentSummary"
+          },
+          "skill": {
+            "$ref": "#/components/schemas/SkillInfo"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "fingerprints": {
+            "items": {
+              "$ref": "#/components/schemas/Fingerprint"
+            },
+            "type": "array",
+            "title": "Fingerprints"
+          },
+          "public_records": {
+            "items": {
+              "$ref": "#/components/schemas/PublicRecord"
+            },
+            "type": "array",
+            "title": "Public Records"
+          },
+          "review": {
+            "$ref": "#/components/schemas/ReviewLog"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "review_required",
+              "insufficient_evidence",
+              "no_flags_in_scope"
+            ],
+            "title": "Verdict"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "human_review_required": {
+            "type": "boolean",
+            "const": true,
+            "title": "Human Review Required",
+            "default": true
+          },
+          "conduct": {
+            "type": "string",
+            "const": "not_assessed",
+            "title": "Conduct",
+            "default": "not_assessed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "service_version",
+          "generated_at",
+          "metadata",
+          "document",
+          "skill",
+          "checks",
+          "findings",
+          "fingerprints",
+          "public_records",
+          "review",
+          "limitations",
+          "verdict",
+          "rationale"
+        ],
+        "title": "Report"
+      },
+      "ReviewLog": {
+        "properties": {
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "system_prompt_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Prompt Sha256"
+          },
+          "windows": {
+            "type": "integer",
+            "title": "Windows",
+            "default": 0
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed",
+            "default": 0
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls",
+            "default": 0
+          },
+          "pages_read": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Pages Read"
+          },
+          "records_read": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Records Read"
+          },
+          "assessments": {
+            "items": {
+              "$ref": "#/components/schemas/Assessment"
+            },
+            "type": "array",
+            "title": "Assessments"
+          },
+          "untested_criteria": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Untested Criteria"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReviewLog"
+      },
+      "Session": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "extracting",
+              "checking",
+              "references",
+              "reviewing",
+              "reporting",
+              "done",
+              "failed"
+            ],
+            "title": "Stage"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "review_required",
+                  "insufficient_evidence",
+                  "no_flags_in_scope"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "invalid_pdf",
+                  "encrypted_pdf",
+                  "page_limit",
+                  "extraction_limit",
+                  "extractor_unavailable",
+                  "integrity_error",
+                  "worker_interrupted",
+                  "processing_error"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "state",
+          "stage",
+          "created_at",
+          "updated_at",
+          "expires_at",
+          "attempts"
+        ],
+        "title": "Session"
+      },
+      "SkillInfo": {
+        "properties": {
+          "subject": {
+            "$ref": "#/components/schemas/Subject"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "criteria": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Criteria"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "subject",
+          "version",
+          "sha256",
+          "criteria"
+        ],
+        "title": "SkillInfo"
+      },
+      "State": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "completed",
+          "failed"
+        ],
+        "title": "State"
+      },
+      "Subject": {
+        "enum": [
+          "biology",
+          "economics",
+          "education",
+          "medicine",
+          "physics",
+          "psychology",
+          "sociology"
+        ],
+        "title": "Subject",
+        "type": "string"
+      },
+      "Update": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "doi",
+          "source",
+          "date"
+        ],
+        "title": "Update"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

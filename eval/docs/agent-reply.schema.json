@@ -1,0 +1,191 @@
+{
+  "$defs": {
+    "Finish": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "const": "finish",
+          "title": "Action",
+          "type": "string"
+        },
+        "rows": {
+          "items": {
+            "$ref": "#/$defs/Row"
+          },
+          "maxItems": 9,
+          "minItems": 9,
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "action",
+        "rows"
+      ],
+      "title": "Finish",
+      "type": "object"
+    },
+    "Inspect": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "const": "inspect",
+          "title": "Action",
+          "type": "string"
+        },
+        "pages": {
+          "items": {
+            "maximum": 300,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "title": "Pages",
+          "type": "array"
+        },
+        "records": {
+          "items": {
+            "pattern": "^R[0-9]{2}$",
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Records",
+          "type": "array"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "Inspect",
+      "type": "object"
+    },
+    "Quote": {
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "maximum": 300,
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        },
+        "quote": {
+          "maxLength": 280,
+          "minLength": 8,
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "required": [
+        "page",
+        "quote"
+      ],
+      "title": "Quote",
+      "type": "object"
+    },
+    "Row": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion": {
+          "maximum": 9,
+          "minimum": 1,
+          "title": "Criterion",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "no_flag",
+            "unresolved",
+            "untestable",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 480,
+          "minLength": 4,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Quote"
+          },
+          "maxItems": 3,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "records": {
+          "items": {
+            "pattern": "^R[0-9]{2}$",
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Records",
+          "type": "array"
+        },
+        "alternative": {
+          "anyOf": [
+            {
+              "maxLength": 480,
+              "minLength": 4,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alternative"
+        },
+        "next_step": {
+          "anyOf": [
+            {
+              "maxLength": 480,
+              "minLength": 4,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Step"
+        },
+        "impact": {
+          "default": "unknown",
+          "enum": [
+            "none",
+            "local",
+            "central",
+            "unknown"
+          ],
+          "title": "Impact",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion",
+        "status",
+        "reason"
+      ],
+      "title": "Row",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "finish": "#/$defs/Finish",
+      "inspect": "#/$defs/Inspect"
+    },
+    "propertyName": "action"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Inspect"
+    },
+    {
+      "$ref": "#/$defs/Finish"
+    }
+  ]
+}
