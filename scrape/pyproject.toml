@@ -1,0 +1,27 @@
+[project]
+name = "kap-ka-trial"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "boto3",
+    "requests",
+    "lxml",
+    "pymupdf",
+    "scipy",
+    "pillow",
+    "protego",
+    "pypdfium2==5.16.1",
+]
+
+[dependency-groups]
+dev = ["pytest","ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 105
+
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B","UP"]

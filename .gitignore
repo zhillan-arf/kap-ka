@@ -1,1 +1,7 @@
-ops/
+/ops/
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+*.key
